@@ -83,7 +83,7 @@ final class TrialGuard {
                 HttpURLConnection c = (HttpURLConnection) new URL("https://www.gstatic.com/generate_204").openConnection();
                 c.setRequestMethod("HEAD"); c.setConnectTimeout(8000); c.setReadTimeout(8000);
                 c.getResponseCode();
-                long t = c.getDateField("Date", 0L);
+                long t = c.getHeaderFieldDate("Date", 0L);
                 if (t > 0) record(t);
             } catch (Exception e) { /* offline: try again later */ }
             checking = false;
