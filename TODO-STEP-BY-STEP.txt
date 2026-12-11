@@ -354,3 +354,16 @@ Windows PC (from the .exe of 9C):
   Accounts (Part 1)  ->  Upload files (3)  ->  Secrets (4)  ->  Google sign-in (5)  ->  Trial server + keys (6)
   ->  Edit settings (7)  ->  Privacy policy (8)  ->  Build 9A, test on phone (10)  ->  Build 9B -> Play (11)
   ->  Partner Center add-ons (12.1-12.3)  ->  Build 9D -> Store (12)  ->  Test both-apps unlock (13)
+
+
+PART 17 - WEBSITE, PRIVACY PAGES AND THE WEB VERSION
+Follow DEPLOY-WEBSITE.txt (in the website folder). In short: fill site.json, upload to a
+new GitHub repo "website", connect your domain (DNS A records + CNAME), then give the web
+version its own subdomain (journal.yourdomain.com). Afterwards, paste the privacy URL
+into Google Play, Microsoft Partner Center and the Google OAuth consent screen, and fill
+LIC.links and LIC.privacyUrl in index.html.
+
+
+PART 18 - DIRECT SALES, DOWNLOADS AND LICENCE KEYS (domain khanikatech.in)
+Follow website/DEPLOY-WEBSITE.txt (domain, DNS, email) and website/DIRECT-SALES-AND-KEYS.txt
+(putting the APK/installer online, and making a key for each buyer with tools\Issue-Key.bat).

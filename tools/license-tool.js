@@ -6,6 +6,7 @@
  *   node tools/license-tool.js issue --name "Ravi Kumar" --device 1A2B-3C4D-5E6F-7A8B --plan lifetime   key for ONE device, never expires
  *   node tools/license-tool.js issue --name "Ravi" --device ... --days 45 [--start 2027-01-15]     any number of days
  *   (the Device ID is shown in the app on the trial-ended page and in Settings > Subscription; buyers send it to you)
+ *   node tools/license-tool.js desk                       asks you the questions one by one (easiest)
  *   node tools/license-tool.js verify HR1.xxxx.yyyy       check a key
  *   node tools/license-tool.js list                       show the keys you have issued
  *
@@ -78,6 +79,24 @@ if (cmd === 'init') {
   console.log('Licence for', name, 'on device', device, '(' + plan + ') valid ' + payload.s + ' to ' + payload.x + '\n');
   console.log(key + '\n');
   console.log('Send this whole key to the customer. It works ONLY on that device. It is also logged in license-issued.csv');
+  const planTxt = plan === 'lifetime' ? 'Lifetime (never expires)' : 'valid until ' + payload.x;
+  const msg = 'Hello ' + name + ',\n\nThank you for buying Daily Expenses and Events Journal (' + planTxt + ').\n\nYour licence key:\n\n' + key + '\n\nHow to activate:\n1. Open the app > Settings > Subscription (or the trial-ended page).\n2. Paste the WHOLE key (from HR1. to the end) in the key box.\n3. Tap Activate.\n\nThis key works only on the device with Device ID ' + device + '. If you change phone or PC, write to us and we will help.\n\nRegards';
+  console.log('\n----- READY-TO-SEND MESSAGE (copy into email or WhatsApp) -----\n' + msg + '\n---------------------------------------------------------------');
+  const dir = path.join(ROOT, 'keys-to-send'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, (name.replace(/[^\w]+/g, '_') + '_' + payload.id + '.txt')), msg);
+} else if (cmd === 'desk') {   // interactive: asks the questions, then runs "issue"
+  const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+  const ask = q => new Promise(r => rl.question(q, r));
+  (async () => {
+    const name = (await ask('Customer name: ')).trim();
+    const device = (await ask('Device ID (XXXX-XXXX-XXXX-XXXX): ')).trim();
+    const plan = (await ask('Plan (yearly / lifetime): ')).trim().toLowerCase();
+    const start = (await ask('Start date YYYY-MM-DD (press Enter for today): ')).trim();
+    rl.close();
+    const a = [__filename, 'issue', '--name', name, '--device', device, '--plan', plan].concat(start ? ['--start', start] : []);
+    const r = require('child_process').spawnSync(process.execPath, a, { stdio: 'inherit' });
+    process.exit(r.status || 0);
+  })();
 } else if (cmd === 'verify') {
   const k = loadPriv();
   try { console.log('GENUINE:', verifyKey(process.argv[3], k.public)); } catch (e) { console.log('NOT VALID:', e.message); process.exit(2); }
