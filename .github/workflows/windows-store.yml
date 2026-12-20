@@ -29,40 +29,34 @@ jobs:
             echo "::error::Add the three STORE_* repository variables first (see the top of this workflow file)."
             exit 1
           fi
-      - name: Clean and check the Store identity values
-        shell: bash
-        run: |
-          clean() { printf '%s' "$1" | tr -d '\r\n"'\'' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
-          NAME="$(clean "$STORE_IDENTITY_NAME")"
-          PUB="$(clean "$STORE_PUBLISHER")"
-          DISP="$(clean "$STORE_PUBLISHER_DISPLAY_NAME")"
-          if ! printf '%s' "$NAME" | grep -Eq '^[A-Za-z0-9.-]{3,50}$'; then
-            echo "::error::STORE_IDENTITY_NAME is [$NAME]. It must contain only letters, numbers, dots and dashes (no spaces, no CN=, no quotes). Copy 'Package/Identity/Name' from Partner Center > Product management > Product identity."
-            exit 1
-          fi
-          case "$PUB" in
-            CN=*) ;;
-            *) echo "::error::STORE_PUBLISHER must start with CN= (it is Package/Identity/Publisher). It is now [$PUB]."; exit 1 ;;
-          esac
-          if [ -z "$DISP" ]; then echo "::error::STORE_PUBLISHER_DISPLAY_NAME is empty."; exit 1; fi
-          echo "STORE_IDENTITY_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "STORE_PUBLISHER=$PUB" >> "$GITHUB_ENV"
-          echo "STORE_PUBLISHER_DISPLAY_NAME=$DISP" >> "$GITHUB_ENV"
-          echo "Identity values look valid."
-      - name: Put the identity values into the Store build settings
+      - name: Check the Store identity values and write them into the build settings
         shell: bash
         run: |
           python - <<'PY'
-          import json, os
-          p = 'windows/store-build.json'
-          c = json.load(open(p, encoding='utf-8'))
-          a = c['appx']
-          a['identityName'] = os.environ['STORE_IDENTITY_NAME']
-          a['publisher'] = os.environ['STORE_PUBLISHER']
-          a['publisherDisplayName'] = os.environ['STORE_PUBLISHER_DISPLAY_NAME']
-          json.dump(c, open(p, 'w', encoding='utf-8'), indent=2)
-          print('identityName =', a['identityName'])
-          print('publisherDisplayName =', a['publisherDisplayName'])
+          import json, os, re, sys
+          def clean(v):
+              return re.sub(r"[\r\n\"']", "", v or "").strip()
+          name = clean(os.environ.get("STORE_IDENTITY_NAME"))
+          pub = clean(os.environ.get("STORE_PUBLISHER"))
+          disp = clean(os.environ.get("STORE_PUBLISHER_DISPLAY_NAME"))
+          def fail(msg):
+              print("::error::" + msg)
+              sys.exit(1)
+          if not re.fullmatch(r"[A-Za-z0-9.-]{3,50}", name):
+              fail("STORE_IDENTITY_NAME is [" + name + "]. It may contain only letters, numbers, dots and dashes (no spaces, no CN=). Copy Package/Identity/Name from Partner Center > Product identity.")
+          if not pub.startswith("CN="):
+              fail("STORE_PUBLISHER must start with CN= (it is Package/Identity/Publisher). It is now [" + pub + "].")
+          if not disp:
+              fail("STORE_PUBLISHER_DISPLAY_NAME is empty.")
+          p = "windows/store-build.json"
+          c = json.load(open(p, encoding="utf-8"))
+          c["appx"]["identityName"] = name
+          c["appx"]["publisher"] = pub
+          c["appx"]["publisherDisplayName"] = disp
+          json.dump(c, open(p, "w", encoding="utf-8"), indent=2)
+          print("identityName =", name)
+          print("publisherDisplayName =", disp)
+          print("Store build settings written.")
           PY
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
